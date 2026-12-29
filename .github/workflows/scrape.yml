@@ -18,6 +18,10 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Without ref, a delayed run checks out the commit from when it was queued,
+          # and its new CSV row then conflicts with rows added in the meantime.
+          ref: main
 
       - uses: actions/setup-python@v5
         with:

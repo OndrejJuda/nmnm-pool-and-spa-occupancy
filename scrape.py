@@ -41,17 +41,19 @@ STAV_RE = re.compile(r"stav k\s*(\d{1,2}:\d{2})", re.IGNORECASE)
 STALE_RE = re.compile(r'class="[^"]*\bnmnm-obsazenost(?:__stav)?--star[ay]\b')
 
 
-def fetch(retries: int = 3) -> str:
+# The site sometimes stops answering for a while. Many short attempts spread over ~4 min
+# (8 x 10 s + 7 x 20 s = 220 s) must still fit the workflow's 5 min timeout.
+def fetch(retries: int = 8, timeout: float = 10, pause: float = 20) -> str:
     for attempt in range(1, retries + 1):
         try:
             req = urllib.request.Request(URL, headers={"User-Agent": "nmnm-occupancy-tracker"})
-            with urllib.request.urlopen(req, timeout=30) as resp:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
                 return resp.read().decode("utf-8")
         except Exception as e:
             if attempt == retries:
                 raise
-            print(f"fetch failed ({e}), retrying", file=sys.stderr)
-            time.sleep(10 * attempt)
+            print(f"fetch {attempt}/{retries} failed ({e}), retrying", file=sys.stderr)
+            time.sleep(pause)
 
 
 def parse(html: str) -> dict[str, object]:
